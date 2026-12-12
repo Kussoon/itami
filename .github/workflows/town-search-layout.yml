@@ -1,0 +1,26 @@
+name: Town search layout
+on:
+  pull_request:
+    paths:
+      - 'town-search.html'
+      - 'scripts/test-town-search-layout.cjs'
+permissions:
+  contents: read
+jobs:
+  layout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Prepare browsers
+        run: |
+          npm install --prefix "$RUNNER_TEMP/layout" playwright@1.56.1
+          "$RUNNER_TEMP/layout/node_modules/.bin/playwright" install --with-deps chromium webkit
+      - name: Check layout and interactions
+        run: |
+          mkdir -p "$RUNNER_TEMP/before"
+          git archive HEAD^1 -- town-search.html | tar -x -C "$RUNNER_TEMP/before"
+          NODE_PATH="$RUNNER_TEMP/layout/node_modules" BASELINE="$RUNNER_TEMP/before" node scripts/test-town-search-layout.cjs
